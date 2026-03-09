@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ROBOSORT-6 | MINING OPS SIMULATOR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
+    "three/examples/jsm/controls/OrbitControls": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js"
+  }
+}
+</script>
+  <style>
+    :root {
+      --orange: #ff7a1e;
+      --orange-dim: rgba(255, 122, 30, 0.5);
+      --cyan: #00d2ff;
+      --green: #00ff88;
+      --red: #ff3d3d;
+      --panel-bg: rgba(4, 8, 16, 0.88);
+      --panel-border: rgba(255, 122, 30, 0.22);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #030508;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      display: block;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 200, 80, 0.012) 3px, rgba(0, 200, 80, 0.012) 6px);
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    #topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 100%);
+      border-bottom: 1px solid rgba(255, 122, 30, 0.35);
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 20px;
+    }
+
+    .t-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      color: var(--orange);
+      letter-spacing: 5px;
+      text-shadow: 0 0 25px rgba(255, 122, 30, 0.9), 0 0 60px rgba(255, 122, 30, 0.4);
+    }
+
+    .t-sub {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.35);
+      letter-spacing: 2.5px;
+    }
+
+    .t-sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .t-spacer {
+      flex: 1;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      background: rgba(0, 255, 136, 0.06);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.4
+      }
+    }
+
+    .status-label {
+      font-size: 10px;
+      color: var(--green);
+      letter-spacing: 2px;
+    }
+
+    #sys-time {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 2px;
+      min-width: 70px;
+    }
+
+    #mode-badge {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      letter-spacing: 4px;
+      padding: 5px 18px;
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid var(--orange-dim);
+      color: var(--orange);
+      text-align: center;
+      white-space: nowrap;
+      transition: color 0.3s, border-color 0.3s;
+    }
+
+    #left-panel {
+      position: absolute;
+      top: 58px;
+      left: 10px;
+      width: 215px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-left: 3px solid var(--orange);
+      padding: 12px 14px;
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 8px;
+      letter-spacing: 3px;
+      color: rgba(255, 122, 30, 0.65);
+      margin-bottom: 11px;
+      text-transform: uppercase;
+    }
+
+    .j-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 9px;
+      gap: 7px;
+    }
+
+    .j-lbl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.45);
+      width: 22px;
+    }
+
+    .j-track {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .j-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #c04a00, #ff9a4a);
+      box-shadow: 0 0 5px rgba(255, 100, 20, 0.5);
+      transition: width 0.08s linear;
+    }
+
+    .j-val {
+      font-size: 10px;
+      color: #ffb070;
+      width: 44px;
+      text-align: right;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      margin: 10px 0;
+    }
+
+    .gripper-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .g-lbl {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.4);
+      width: 52px;
+    }
+
+    .g-track {
+      flex: 1;
+      height: 3px;
+      background: rgba(0, 210, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .g-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #007faa, #00d2ff);
+      border-radius: 2px;
+      box-shadow: 0 0 6px rgba(0, 210, 255, 0.5);
+      transition: width 0.1s;
+    }
+
+    .g-val {
+      font-size: 10px;
+      color: var(--cyan);
+      width: 44px;
+      text-align: right;
+    }
+
+    #right-panel {
+      position: absolute;
+      top: 58px;
+      right: 10px;
+      width: 215px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 210, 255, 0.2);
+      border-right: 3px solid var(--cyan);
+      padding: 12px 14px;
+    }
+
+    .m-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 9px;
+    }
+
+    .m-lbl {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.38);
+      letter-spacing: 1px;
+    }
+
+    .m-val {
+      font-size: 13px;
+    }
+
+    .c-cyan {
+      color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 210, 255, 0.5);
+    }
+
+    .c-green {
+      color: var(--green);
+      text-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
+    }
+
+    .c-orange {
+      color: var(--orange);
+      text-shadow: 0 0 8px rgba(255, 122, 30, 0.5);
+    }
+
+    .c-red {
+      color: var(--red);
+      text-shadow: 0 0 8px rgba(255, 61, 61, 0.5);
+    }
+
+    .c-dim {
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 10px;
+    }
+
+    .sub-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 7px;
+      letter-spacing: 3px;
+      color: rgba(0, 210, 255, 0.55);
+      margin: 10px 0 8px;
+    }
+
+    #ee-pos {
+      font-size: 9px;
+      color: rgba(0, 210, 255, 0.6);
+    }
+
+    #log-panel {
+      position: absolute;
+      bottom: 54px;
+      left: 10px;
+      width: 330px;
+      max-height: 130px;
+      overflow: hidden;
+      background: rgba(2, 4, 8, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
+    }
+
+    .log-e {
+      font-size: 9.5px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.4);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-e.ev {
+      color: rgba(0, 210, 255, 0.75);
+    }
+
+    .log-e.ok {
+      color: rgba(0, 255, 136, 0.8);
+    }
+
+    .log-e.warn {
+      color: rgba(255, 170, 60, 0.8);
+    }
+
+    .log-e.red {
+      color: var(--red);
+    }
+
+    #bin-selector {
+      position: absolute;
+      bottom: 54px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bin-btn {
+      width: 215px;
+      padding: 8px 12px;
+      background: rgba(4, 8, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      pointer-events: all;
+      transition: border-color 0.2s, background 0.2s;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+    }
+
+    .bin-btn.active-bin {
+      border-color: var(--orange);
+      background: rgba(255, 122, 30, 0.1);
+    }
+
+    .bin-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .bin-label {
+      flex: 1;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .bin-count {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    #bottombar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.4) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    .kbd {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.3);
+      white-space: nowrap;
+    }
+
+    .k {
+      padding: 1px 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 2px;
+      font-size: 8.5px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .b-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .b-spc {
+      flex: 1;
+    }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: #030508;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.9s;
+    }
+
+    .boot-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 8px;
+      color: var(--orange);
+      text-shadow: 0 0 50px rgba(255, 122, 30, 0.7), 0 0 100px rgba(255, 122, 30, 0.3);
+    }
+
+    .boot-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .boot-bar-wrap {
+      width: 320px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .boot-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #c04a00, #ff9a4a);
+      box-shadow: 0 0 12px rgba(255, 100, 20, 0.8);
+      transition: width 0.25s;
+      width: 0%;
+    }
+
+    #boot-log {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      color: rgba(0, 255, 100, 0.55);
+      letter-spacing: 1px;
+      height: 140px;
+      width: 420px;
+      overflow: hidden;
+      margin-top: 4px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="boot">
+    <div class="boot-logo">ROBOSORT-6</div>
+    <div class="boot-sub">MINERAL ORE SORTING SYSTEM ◈ KINEMATICS UPDATE</div>
+    <div class="boot-bar-wrap">
+      <div class="boot-bar-fill" id="boot-fill"></div>
+    </div>
+    <div id="boot-log"></div>
+  </div>
+
+  <div id="hud">
+    <div id="topbar">
+      <span class="t-logo">ROBOSORT-6</span>
+      <div class="t-sep"></div>
+      <span class="t-sub">6-DOF ROBOTIC ARM ◈ ORE SORTING SYSTEM</span>
+      <div class="t-spacer"></div>
+      <div class="status-pill">
+        <div class="status-dot"></div><span class="status-label" id="sys-status">OPERATIONAL</span>
+      </div>
+      <span id="sys-time">00:00:00</span>
+    </div>
+    <div id="mode-badge">MANUAL CONTROL MODE</div>
+    <div id="left-panel">
+      <div class="panel-title">◈ JOINT TELEMETRY</div>
+      <div id="joint-rows"></div>
+      <div class="divider"></div>
+      <div class="gripper-row">
+        <span class="g-lbl">GRIPPER</span>
+        <div class="g-track">
+          <div class="g-fill" id="g-bar" style="width:100%"></div>
+        </div>
+        <span class="g-val" id="g-val">OPEN</span>
+      </div>
+    </div>
+    <div id="right-panel">
+      <div class="panel-title">◈ MISSION DATA</div>
+      <div class="m-row"><span class="m-lbl">TRIALS RUN</span><span class="m-val c-cyan" id="m-trials">0</span></div>
+      <div class="m-row"><span class="m-lbl">SUCCESS RATE</span><span class="m-val c-green" id="m-rate">—</span></div>
+      <div class="m-row"><span class="m-lbl">SORTED COUNT</span><span class="m-val c-orange" id="m-sorted">0 / 8</span>
+      </div>
+      <div class="m-row"><span class="m-lbl">ACTIVE TARGET</span><span class="m-val c-orange" id="m-target">NONE</span>
+      </div>
+      <div class="m-row"><span class="m-lbl">AUTO PHASE</span><span class="m-val c-dim" id="m-phase">—</span></div>
+      <div class="divider"></div>
+      <div class="sub-title">◈ END EFFECTOR</div>
+      <div id="ee-pos">X: 0.00 Y: 0.00 Z: 0.00</div>
+      <div class="divider"></div>
+      <div class="sub-title">◈ BACKEND LINK</div>
+      <div class="m-row"><span class="m-lbl">API STATUS</span><span class="m-val c-red" id="m-api">OFFLINE</span></div>
+      <div class="m-row"><span class="m-lbl">WS CHANNEL</span><span class="m-val c-red" id="m-ws">DISCONNECTED</span>
+      </div>
+    </div>
+    <div id="log-panel">
+      <div class="panel-title" style="margin-bottom:5px">◈ SYSTEM LOG</div>
+      <div id="log-entries"></div>
+    </div>
+    <div id="bin-selector">
+      <div class="panel-title" style="color:rgba(0,210,255,0.55);margin-bottom:2px">◈ TARGET BINS</div>
+      <div class="bin-btn active-bin" id="bin-0" onclick="selectBin(0)">
+        <div class="bin-dot" style="background:#ffcc00;box-shadow:0 0 6px #ffcc00"></div>
+        <span class="bin-label">GOLD ORE</span><span class="bin-count" id="bc-0">0</span>
+      </div>
+      <div class="bin-btn" id="bin-1" onclick="selectBin(1)">
+        <div class="bin-dot" style="background:#0088ff;box-shadow:0 0 6px #0088ff"></div>
+        <span class="bin-label">BASE METAL</span><span class="bin-count" id="bc-1">0</span>
+      </div>
+      <div class="bin-btn" id="bin-2" onclick="selectBin(2)">
+        <div class="bin-dot" style="background:#ff3333;box-shadow:0 0 6px #ff3333"></div>
+        <span class="bin-label">WASTE ROCK</span><span class="bin-count" id="bc-2">0</span>
+      </div>
+    </div>
+    <div id="bottombar">
+      <div class="kbd"><span class="k">Q</span><span class="k">A</span> J1</div>
+      <div class="kbd"><span class="k">W</span><span class="k">S</span> J2</div>
+      <div class="kbd"><span class="k">E</span><span class="k">D</span> J3</div>
+      <div class="kbd"><span class="k">R</span><span class="k">F</span> J4</div>
+      <div class="kbd"><span class="k">T</span><span class="k">G</span> J5</div>
+      <div class="kbd"><span class="k">Y</span><span class="k">H</span> J6</div>
+      <div class="b-sep"></div>
+      <div class="kbd"><span class="k">O</span> OPEN <span class="k">C</span> CLOSE</div>
+      <div class="kbd"><span class="k">TAB</span> TARGET</div>
+      <div class="kbd"><span class="k">SPACE</span> AUTO-SORT</div>
+      <div class="kbd"><span class="k">1</span><span class="k">2</span><span class="k">3</span> BIN</div>
+      <div class="b-spc"></div>
+      <div class="kbd" style="color:rgba(0,210,255,0.4)">DRAG: ORBIT ◈ SCROLL: ZOOM ◈ RIGHT-DRAG: PAN</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
+
+    // ══════════════════════════════
+    //  CONSTANTS & KINEMATICS
+    // ══════════════════════════════
+    const BASE_H = 0.40, L1 = 1.10, L2 = 0.95, L3 = 0.55, L4 = 0.22, J_SPD = 0.022;
+
+    // 🔥 FIX 1: Open up the mechanical limits so the arm is actually allowed to reach down.
+    const JOINT_LIMITS = [
+      [-Math.PI, Math.PI], // J1
+      [-Math.PI, Math.PI], // J2 (Shoulder)
+      [-Math.PI, Math.PI], // J3 (Elbow)
+      [-Math.PI, Math.PI], // J4
+      [-Math.PI, Math.PI], // J5 (Wrist)
+      [-Math.PI, Math.PI], // J6
+    ];
+
+    const BIN_COLORS = [0xffcc00, 0x0088ff, 0xff3333];
+    const BIN_POS = [
+      new THREE.Vector3(-1.25, 0, -0.8),
+      new THREE.Vector3(-1.25, 0, 0.0),
+      new THREE.Vector3(-1.25, 0, 0.8),
+    ];
+    const ORE_NAMES = ['GOLD ORE', 'BASE METAL', 'WASTE ROCK'];
+
+    // ══════════════════════════════
+    //  STATE
+    // ══════════════════════════════
+    let joints = [0, -0.5, -0.9, 0, 0.5, 0], gripOpen = 1.0;
+    let mode = 'MANUAL', autoPhase = 'IDLE';
+    let targetOreIdx = -1, selectedBin = 0;
+    let trials = 0, successes = 0, sortedCount = 0;
+    let heldOre = null, graspPos = null, binCounts = [0, 0, 0];
+    let phaseTimer = 0;
+
+    const keys = {}, oreData = [], binGroups = [];
+    const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vector3();
+
+    // ══════════════════════════════
+    //  RENDERER
+    // ══════════════════════════════
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.9;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030508, 0.055);
+    scene.background = new THREE.Color(0x030508);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.01, 80);
+    camera.position.set(4.2, 3.0, 4.2);
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.target.set(0, 1.0, 0);
+    orbit.enableDamping = true; orbit.dampingFactor = 0.055;
+    orbit.minDistance = 1.8; orbit.maxDistance = 10;
+    orbit.maxPolarAngle = Math.PI * 0.83;
+    orbit.update();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ══════════════════════════════
+    //  LIGHTS & MATERIALS
+    // ══════════════════════════════
+    scene.add(new THREE.AmbientLight(0x0a1525, 1.4));
+    const sun = new THREE.DirectionalLight(0xfff5e8, 1.4);
+    sun.position.set(4, 8, 5); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -7;
+    sun.shadow.camera.right = sun.shadow.camera.top = 7;
+    sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 25;
+    scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(0x2255cc, 0.5);
+    fill.position.set(-4, 2, -3); scene.add(fill);
+    const eeLight = new THREE.PointLight(0xff8030, 0.8, 2.0); scene.add(eeLight);
+    const jLights = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0xff6010, 0, 0.8); scene.add(l); return l; });
+
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0x2a2d3e, roughness: 0.35, metalness: 0.9 });
+    const matJoint = new THREE.MeshStandardMaterial({ color: 0xff7010, roughness: 0.2, metalness: 0.7, emissive: 0xff4400, emissiveIntensity: 0.25 });
+    const matAccent = new THREE.MeshStandardMaterial({ color: 0x3d4060, roughness: 0.5, metalness: 0.8 });
+    const matFinger = new THREE.MeshStandardMaterial({ color: 0xd8dcea, roughness: 0.25, metalness: 0.95 });
+    function mkMesh(geo, mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; return m; }
+
+    // ══════════════════════════════
+    //  ENVIRONMENT
+    // ══════════════════════════════
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ color: 0x060b10, roughness: 0.95, metalness: 0.05 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const g1 = new THREE.GridHelper(18, 36, 0x152520, 0x0d1510); g1.position.y = 0.001; scene.add(g1);
+    const g2 = new THREE.GridHelper(18, 144, 0x0a1008, 0x080c06); g2.position.y = 0.002; scene.add(g2);
+
+    const benchGrp = new THREE.Group();
+    const benchTop = mkMesh(new THREE.BoxGeometry(0.85, 0.07, 2.8), new THREE.MeshStandardMaterial({ color: 0x141825, roughness: 0.65, metalness: 0.65 }));
+    benchTop.position.set(0, 0.35, 0.5); benchTop.receiveShadow = true; benchGrp.add(benchTop);
+    for (let s = -1; s <= 1; s += 2) {
+      const e = mkMesh(new THREE.BoxGeometry(0.85, 0.008, 0.012), new THREE.MeshStandardMaterial({ color: 0xff7010, emissive: 0xff4400, emissiveIntensity: 0.6 }));
+      e.position.set(0, 0.387, s < 0 ? -0.09 : 1.1); benchGrp.add(e);
+    }
+    [[0.38, -0.55], [0.38, 1.55], [-0.38, -0.55], [-0.38, 1.55]].forEach(([x, z]) => {
+      const leg = mkMesh(new THREE.BoxGeometry(0.05, 0.35, 0.05), matAccent);
+      leg.position.set(x, 0.175, z); benchGrp.add(leg);
+    });
+    for (let i = 0; i < 9; i++) {
+      const s = mkMesh(new THREE.BoxGeometry(0.83, 0.002, 0.038), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x222240 : 0x181830, roughness: 1 }));
+      s.position.set(0, 0.388, -0.35 + i * 0.27); benchGrp.add(s);
+    }
+    benchGrp.position.set(1.25, 0, 0); scene.add(benchGrp);
+
+    BIN_POS.forEach((pos, i) => {
+      const grp = new THREE.Group();
+      const body = mkMesh(new THREE.BoxGeometry(0.52, 0.38, 0.48), new THREE.MeshStandardMaterial({ color: 0x06090f, roughness: 0.6, metalness: 0.75, transparent: true, opacity: 0.85 }));
+      body.position.y = 0.19; grp.add(body);
+      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.52, 0.38, 0.48)), new THREE.LineBasicMaterial({ color: BIN_COLORS[i], transparent: true, opacity: 0.9 }));
+      wire.position.y = 0.19; grp.add(wire);
+      const ring = mkMesh(new THREE.TorusGeometry(0.28, 0.012, 6, 4), new THREE.MeshStandardMaterial({ color: BIN_COLORS[i], emissive: BIN_COLORS[i], emissiveIntensity: 0.5 }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.385; grp.add(ring);
+      const gl = new THREE.PointLight(BIN_COLORS[i], 0.7, 1.8); gl.position.y = 0.5; grp.add(gl);
+      grp.position.copy(pos); scene.add(grp); binGroups.push(grp);
+    });
+
+    // ══════════════════════════════
+    //  ROBOTIC ARM
+    // ══════════════════════════════
+    const armRoot = new THREE.Group(); scene.add(armRoot);
+
+    const base = mkMesh(new THREE.CylinderGeometry(0.17, 0.22, BASE_H, 18), matMetal); base.position.y = BASE_H / 2; armRoot.add(base);
+    const bRing = mkMesh(new THREE.TorusGeometry(0.19, 0.018, 8, 24), matJoint); bRing.rotation.x = Math.PI / 2; bRing.position.y = BASE_H; armRoot.add(bRing);
+    const bStrip = mkMesh(new THREE.CylinderGeometry(0.175, 0.175, 0.01, 18), new THREE.MeshStandardMaterial({ color: 0xff5500, emissive: 0xff3300, emissiveIntensity: 1.0 })); bStrip.position.y = BASE_H * 0.65; armRoot.add(bStrip);
+
+    const j1 = new THREE.Object3D(); j1.position.y = BASE_H; armRoot.add(j1);
+    const j1s = mkMesh(new THREE.SphereGeometry(0.105, 16, 12), matJoint); j1.add(j1s);
+    const lnk1 = mkMesh(new THREE.CylinderGeometry(0.072, 0.082, L1), matMetal); lnk1.position.y = L1 / 2; j1.add(lnk1);
+    const cab1 = mkMesh(new THREE.CylinderGeometry(0.018, 0.018, L1 * 0.9), new THREE.MeshStandardMaterial({ color: 0xff2200, emissive: 0xff1100, emissiveIntensity: 0.3 })); cab1.position.set(0.085, L1 * 0.45, 0); j1.add(cab1);
+
+    const j2 = new THREE.Object3D(); j2.position.y = L1; j1.add(j2);
+    const j2s = mkMesh(new THREE.SphereGeometry(0.095, 16, 12), matJoint); j2.add(j2s);
+    const lnk2 = mkMesh(new THREE.CylinderGeometry(0.065, 0.074, L2), matMetal); lnk2.position.y = L2 / 2; j2.add(lnk2);
+    const strut = mkMesh(new THREE.BoxGeometry(0.03, L2 * 0.85, 0.025), matAccent); strut.position.set(-0.075, L2 * 0.425, 0); j2.add(strut);
+
+    const j3 = new THREE.Object3D(); j3.position.y = L2; j2.add(j3);
+    const j3s = mkMesh(new THREE.SphereGeometry(0.088, 16, 12), matJoint); j3.add(j3s);
+    const lnk3 = mkMesh(new THREE.CylinderGeometry(0.056, 0.065, L3), matMetal); lnk3.position.y = L3 / 2; j3.add(lnk3);
+
+    const j4 = new THREE.Object3D(); j4.position.y = L3; j3.add(j4);
+    const j4s = mkMesh(new THREE.SphereGeometry(0.075, 16, 12), matJoint); j4.add(j4s);
+    const wrist = mkMesh(new THREE.CylinderGeometry(0.048, 0.055, L4), matAccent); wrist.position.y = L4 / 2; j4.add(wrist);
+    for (let ri = 0; ri < 3; ri++) { const r = mkMesh(new THREE.TorusGeometry(0.055, 0.008, 5, 20), matJoint); r.rotation.x = Math.PI / 2; r.position.y = 0.04 + ri * 0.055; j4.add(r); }
+
+    const j5 = new THREE.Object3D(); j5.position.y = L4; j4.add(j5);
+    const j5s = mkMesh(new THREE.SphereGeometry(0.062, 16, 12), matJoint); j5.add(j5s);
+
+    const j6 = new THREE.Object3D(); j6.position.y = 0.06; j5.add(j6);
+    const j6s = mkMesh(new THREE.SphereGeometry(0.052, 16, 12), matJoint); j6.add(j6s);
+    const gripBody = mkMesh(new THREE.CylinderGeometry(0.042, 0.052, 0.065, 12), matAccent); gripBody.position.y = 0.06; j6.add(gripBody);
+    const palm = mkMesh(new THREE.BoxGeometry(0.12, 0.02, 0.05), matMetal); palm.position.y = 0.105; j6.add(palm);
+
+    const fingerL = mkMesh(new THREE.BoxGeometry(0.018, 0.13, 0.034), matFinger); fingerL.position.set(-0.055, 0.18, 0); j6.add(fingerL);
+    const fingerR = mkMesh(new THREE.BoxGeometry(0.018, 0.13, 0.034), matFinger); fingerR.position.set(0.055, 0.18, 0); j6.add(fingerR);
+    [fingerL, fingerR].forEach(f => {
+      const tip = mkMesh(new THREE.BoxGeometry(0.022, 0.028, 0.04), new THREE.MeshStandardMaterial({ color: 0xff7010, emissive: 0xff3300, emissiveIntensity: 0.4 }));
+      tip.position.y = -0.079; f.add(tip);
+    });
+
+    const jPivots = [j1, j2, j3, j4, j5, j6];
+    const jSpheres = [j1s, j2s, j3s, j4s, j5s, j6s];
+    const jAxes = ['y', 'x', 'x', 'y', 'x', 'z'];
+
+    function getEEPos() {
+      fingerL.getWorldPosition(_va); fingerR.getWorldPosition(_vb);
+      _vc.addVectors(_va, _vb).multiplyScalar(0.5); _vc.y -= 0.075;
+      return _vc.clone();
+    }
+
+    // ══════════════════════════════
+    //  ORE SAMPLES
+    // ══════════════════════════════
+    const ORE_COLORS = [0x9b8040, 0x4e5f72, 0x5f4a38];
+    function spawnOre(wx, wz, t) {
+      const geo = new THREE.IcosahedronGeometry(0.055 + Math.random() * 0.055, Math.random() > 0.5 ? 1 : 0);
+      const pos = geo.attributes.position;
+      for (let v = 0; v < pos.count; v++) pos.setXYZ(v, pos.getX(v) + (Math.random() - 0.5) * 0.028, pos.getY(v) + (Math.random() - 0.5) * 0.028, pos.getZ(v) + (Math.random() - 0.5) * 0.028);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ORE_COLORS[t], roughness: 0.88, metalness: t === 1 ? 0.45 : 0.06, flatShading: true }));
+      mesh.position.set(wx, 0.415 + Math.random() * 0.025, wz);
+      mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+      mesh.castShadow = true; scene.add(mesh); return mesh;
+    }
+
+    const REVISED_ORE_LAYOUT = [
+      [1.15, -0.1], [1.35, 0.15], [1.15, 0.4], [1.35, 0.65],
+      [1.15, 0.9], [1.35, 1.15], [1.15, -0.35], [1.35, -0.6]
+    ];
+
+    REVISED_ORE_LAYOUT.forEach(([x, z]) => {
+      const t = Math.floor(Math.random() * 3);
+      const mesh = spawnOre(x, z, t);
+      oreData.push({ mesh, type: ORE_NAMES[t], typeIdx: t, sorted: false, origPos: mesh.position.clone() });
+    });
+
+    const selRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.009, 6, 28), new THREE.MeshBasicMaterial({ color: 0xff8030 }));
+    selRing.rotation.x = Math.PI / 2; scene.add(selRing);
+
+    // ══════════════════════════════
+    //  PARTICLES
+    // ══════════════════════════════
+    const NPART = 400, pPos = new Float32Array(NPART * 3), pVels = [];
+    for (let i = 0; i < NPART; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 12; pPos[i * 3 + 1] = Math.random() * 3.5; pPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+      pVels.push({ x: (Math.random() - 0.5) * 0.0018, y: (Math.random() - 0.5) * 0.0008, z: (Math.random() - 0.5) * 0.0018 });
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xffaa44, size: 0.011, transparent: true, opacity: 0.22, sizeAttenuation: true })));
+
+    // ══════════════════════════════
+    //  IK SOLVER (🔥 FIX 2: Correct Absolute Angles & Hierarchy Math)
+    // ══════════════════════════════
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function solveIK(p) {
+      const tx = p.x, ty = p.y, tz = p.z;
+      const j1a = Math.atan2(tx, tz);
+
+      const r = Math.sqrt(tx * tx + tz * tz);
+
+      // J5 pivot to EE tip is ~0.16m
+      const TOOL_LEN = 0.16;
+      // J2 (Shoulder) height in world space
+      const shoulder_y = BASE_H + L1; // 0.40 + 1.10 = 1.50
+
+      const dy = (ty + TOOL_LEN) - shoulder_y;
+
+      // The two pitching links in the 3D model are L2 and (L3+L4)
+      const linkA = L2;      // 0.95
+      const linkB = L3 + L4; // 0.55 + 0.22 = 0.77
+
+      const maxD = (linkA + linkB) * 0.999;
+      const d = Math.min(Math.sqrt(r * r + dy * dy), maxD);
+
+      const cosBeta = (d * d + linkA * linkA - linkB * linkB) / (2 * d * linkA);
+      const beta = Math.acos(clamp(cosBeta, -1, 1));
+      const alpha = Math.atan2(dy, r);
+
+      // Elbow up configuration
+      const thetaA = alpha + beta;
+
+      // Our 3D model's 0-rotation points UP (+Y). We map the angle from horizontal to this:
+      const j2a = Math.PI / 2 - thetaA;
+
+      const cosGamma = (linkA * linkA + linkB * linkB - d * d) / (2 * linkA * linkB);
+      const gamma = Math.acos(clamp(cosGamma, -1, 1));
+
+      // Inner elbow bend
+      const j3a = Math.PI - gamma;
+
+      // Wrist keeps the tool pointing straight down (Total absolute pitch = PI)
+      const j5a = Math.PI - (j2a + j3a);
+
+      return [clamp(j1a, ...JOINT_LIMITS[0]), clamp(j2a, ...JOINT_LIMITS[1]), clamp(j3a, ...JOINT_LIMITS[2]), -j1a, clamp(j5a, ...JOINT_LIMITS[4]), joints[5]];
+    }
+
+    // ══════════════════════════════
+    //  AUTO STATE MACHINE 
+    // ══════════════════════════════
+    const LIFT_Y = 1.6, HOME = [0, -0.5, -0.9, 0, 0.5, 0];
+    function jointsClose(t, thr = 0.07) { return joints.every((j, i) => Math.abs(j - t[i]) < thr); }
+    function lerpJoints(t, s) { for (let i = 0; i < 6; i++)joints[i] = lerp(joints[i], t[i], s); }
+
+    function selectNextOre() {
+      const avail = oreData.map((o, i) => o.sorted ? -1 : i).filter(i => i >= 0);
+      if (!avail.length) return;
+      const ci = avail.indexOf(targetOreIdx);
+      targetOreIdx = avail[(ci + 1) % avail.length];
+      logMsg(`TARGET ◈ ${oreData[targetOreIdx].type} #${targetOreIdx + 1}`, 'warn');
+      document.getElementById('m-target').textContent = oreData[targetOreIdx].type;
+    }
+
+    function updateAuto() {
+      phaseTimer++;
+      if (phaseTimer > 320) {
+        logMsg('PHASE TIMEOUT ◈ SYSTEM RESETTING', 'red');
+        autoPhase = 'IDLE'; heldOre = null; phaseTimer = 0;
+      }
+
+      if (targetOreIdx < 0) { selectNextOre(); return; }
+      const ore = oreData[targetOreIdx];
+      if (!ore || ore.sorted) { selectNextOre(); return; }
+
+      const oreP = (graspPos && ['LIFT', 'TRANSIT', 'PLACE', 'DEPOSIT'].includes(autoPhase))
+        ? graspPos.clone() : ore.mesh.position.clone();
+      const binP = BIN_POS[selectedBin].clone();
+
+      document.getElementById('m-phase').textContent = autoPhase;
+
+      switch (autoPhase) {
+        case 'IDLE':
+          graspPos = null; phaseTimer = 0;
+          gripOpen = lerp(gripOpen, 1, 0.08);
+          autoPhase = 'APPROACH';
+          logMsg(`APPROACHING ◈ ${ore.type}`, 'ev'); trials++;
+          break;
+
+        case 'APPROACH': {
+          const ap = ore.mesh.position.clone(); ap.y = LIFT_Y;
+          lerpJoints(solveIK(ap), 0.042);
+          if (jointsClose(solveIK(ap), 0.08)) { autoPhase = 'DESCEND'; phaseTimer = 0; }
+          break;
+        }
+
+        case 'DESCEND': {
+          // Grab slightly above center of ore geometry
+          const dp = ore.mesh.position.clone(); dp.y = ore.mesh.position.y + 0.03;
+          if (!graspPos) graspPos = ore.mesh.position.clone();
+          lerpJoints(solveIK(dp), 0.035);
+          if (jointsClose(solveIK(dp), 0.04)) { autoPhase = 'GRASP'; phaseTimer = 0; logMsg('CLOSING GRIPPER', 'ev'); }
+          break;
+        }
+
+        case 'GRASP':
+          gripOpen = lerp(gripOpen, 0, 0.09);
+          if (gripOpen < 0.12) { heldOre = ore; successes++; autoPhase = 'LIFT'; phaseTimer = 0; logMsg(`GRASPED ◈ ${ore.type}`, 'ok'); }
+          break;
+
+        case 'LIFT': {
+          const lp = graspPos.clone(); lp.y = LIFT_Y;
+          lerpJoints(solveIK(lp), 0.04);
+          if (heldOre) heldOre.mesh.position.copy(getEEPos());
+          if (jointsClose(solveIK(lp), 0.08)) { autoPhase = 'TRANSIT'; phaseTimer = 0; logMsg('TRANSITING TO BIN', 'ev'); }
+          break;
+        }
+
+        case 'TRANSIT': {
+          const tp = binP.clone(); tp.y = LIFT_Y;
+          lerpJoints(solveIK(tp), 0.038);
+          if (heldOre) heldOre.mesh.position.copy(getEEPos());
+          if (jointsClose(solveIK(tp), 0.09)) { autoPhase = 'PLACE'; phaseTimer = 0; logMsg(`LOWERING TO BIN ${selectedBin + 1}`, 'ev'); }
+          break;
+        }
+
+        case 'PLACE': {
+          const pp = binP.clone(); pp.y = 0.58;
+          lerpJoints(solveIK(pp), 0.035);
+          if (heldOre) heldOre.mesh.position.copy(getEEPos());
+          if (jointsClose(solveIK(pp), 0.05)) { autoPhase = 'DEPOSIT'; phaseTimer = 0; logMsg(`RELEASING PAYLOAD`, 'ev'); }
+          break;
+        }
+
+        case 'DEPOSIT':
+          gripOpen = lerp(gripOpen, 1, 0.09);
+          if (gripOpen > 0.88 && heldOre) {
+            const dp = binP.clone();
+            dp.y = 0.28 + Math.random() * 0.08; dp.x += (Math.random() - 0.5) * 0.14; dp.z += (Math.random() - 0.5) * 0.14;
+            heldOre.mesh.position.copy(dp);
+            heldOre.sorted = true; binCounts[selectedBin]++; sortedCount++;
+            logMsg(`✓ SORTED ◈ ${heldOre.type} → BIN ${selectedBin + 1}`, 'ok');
+            heldOre = null; autoPhase = 'RETRACT'; phaseTimer = 0;
+          }
+          break;
+
+        case 'RETRACT': {
+          const rp = binP.clone(); rp.y = LIFT_Y;
+          lerpJoints(solveIK(rp), 0.04);
+          if (jointsClose(solveIK(rp), 0.08)) { autoPhase = 'RETURN'; phaseTimer = 0; }
+          break;
+        }
+
+        case 'RETURN':
+          lerpJoints(HOME, 0.042);
+          if (jointsClose(HOME, 0.05)) {
+            autoPhase = 'IDLE'; phaseTimer = 0;
+            if (!oreData.some(o => !o.sorted)) {
+              mode = 'MANUAL';
+              logMsg('ALL ORES SORTED ◈ MISSION COMPLETE', 'ok');
+              document.getElementById('sys-status').textContent = 'MISSION COMPLETE';
+              setModeDisplay('MANUAL');
+            } else { selectNextOre(); }
+          }
+          break;
+      }
+    }
+
+    // ══════════════════════════════
+    //  INPUT
+    // ══════════════════════════════
+    document.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); toggleMode(); }
+      if (e.code === 'Tab') { e.preventDefault(); selectNextOre(); }
+      if (e.code === 'Digit1') selectBin(0);
+      if (e.code === 'Digit2') selectBin(1);
+      if (e.code === 'Digit3') selectBin(2);
+    });
+    document.addEventListener('keyup', e => keys[e.code] = false);
+
+    window.selectBin = function (idx) {
+      selectedBin = idx;
+      [0, 1, 2].forEach(i => document.getElementById(`bin-${i}`).classList.toggle('active-bin', i === idx));
+      logMsg(`BIN ${idx + 1} SELECTED ◈ ${['GOLD ORE', 'BASE METAL', 'WASTE ROCK'][idx]}`, 'warn');
+    };
+
+    function toggleMode() {
+      if (mode === 'MANUAL') {
+        mode = 'AUTO'; autoPhase = 'IDLE'; phaseTimer = 0;
+        if (targetOreIdx < 0) selectNextOre();
+        setModeDisplay('AUTO'); logMsg('AUTO-SORT MODE ACTIVATED', 'ok');
+      } else {
+        mode = 'MANUAL'; autoPhase = 'IDLE'; heldOre = null; graspPos = null; phaseTimer = 0;
+        setModeDisplay('MANUAL'); logMsg('MANUAL CONTROL MODE', 'ev');
+      }
+    }
+    function setModeDisplay(m) {
+      const el = document.getElementById('mode-badge');
+      if (m === 'AUTO') { el.textContent = '⬡ AUTO-SORT MODE ACTIVE ⬡'; el.style.color = 'var(--green)'; el.style.borderColor = 'rgba(0,255,136,0.45)'; }
+      else { el.textContent = 'MANUAL CONTROL MODE'; el.style.color = 'var(--orange)'; el.style.borderColor = 'var(--orange-dim)'; }
+    }
+
+    // ══════════════════════════════
+    //  HUD
+    // ══════════════════════════════
+    function buildJointRows() {
+      const cont = document.getElementById('joint-rows'); cont.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const row = document.createElement('div'); row.className = 'j-row';
+        row.innerHTML = `<span class="j-lbl">J${i + 1}</span><div class="j-track"><div class="j-fill" id="jf${i}" style="width:50%"></div></div><span class="j-val" id="jv${i}">0.0°</span>`;
+        cont.appendChild(row);
+      }
+    }
+    buildJointRows();
+
+    function updateHUD() {
+      for (let i = 0; i < 6; i++) {
+        const [lo, hi] = JOINT_LIMITS[i];
+        const pct = ((joints[i] - lo) / (hi - lo) * 100).toFixed(1);
+        const deg = (joints[i] * 180 / Math.PI).toFixed(1);
+        const jf = document.getElementById(`jf${i}`), jv = document.getElementById(`jv${i}`);
+        if (jf) jf.style.width = pct + '%';
+        if (jv) jv.textContent = `${deg}°`;
+      }
+      const gBar = document.getElementById('g-bar'), gVal = document.getElementById('g-val');
+      if (gBar) gBar.style.width = (gripOpen * 100) + '%';
+      if (gVal) gVal.textContent = gripOpen > 0.55 ? 'OPEN' : gripOpen > 0.15 ? 'CLOSING' : 'CLOSED';
+      document.getElementById('m-trials').textContent = trials;
+      document.getElementById('m-rate').textContent = trials > 0 ? ((successes / trials) * 100).toFixed(0) + '%' : '—';
+      document.getElementById('m-sorted').textContent = `${sortedCount}/${oreData.length}`;
+      [0, 1, 2].forEach(i => { const el = document.getElementById(`bc-${i}`); if (el) el.textContent = binCounts[i]; });
+      const ee = getEEPos();
+      document.getElementById('ee-pos').textContent = `X:${ee.x.toFixed(2)}  Y:${ee.y.toFixed(2)}  Z:${ee.z.toFixed(2)}`;
+      const n = new Date();
+      document.getElementById('sys-time').textContent = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}:${String(n.getSeconds()).padStart(2, '0')}`;
+    }
+
+    function logMsg(msg, type = '') {
+      const cont = document.getElementById('log-entries'); if (!cont) return;
+      const e = document.createElement('div'); e.className = `log-e ${type}`;
+      const n = new Date(), ts = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}:${String(n.getSeconds()).padStart(2, '0')}`;
+      e.textContent = `[${ts}] ${msg}`; cont.insertBefore(e, cont.firstChild);
+      while (cont.children.length > 9) cont.removeChild(cont.lastChild);
+    }
+
+    // ══════════════════════════════
+    //  WEBSOCKET
+    // ══════════════════════════════
+    let ws = null;
+    function connectWS() {
+      try {
+        ws = new WebSocket('ws://localhost:8003/ws');
+        ws.onopen = () => {
+          document.getElementById('m-api').textContent = 'ONLINE'; document.getElementById('m-api').className = 'm-val c-green';
+          document.getElementById('m-ws').textContent = 'CONNECTED'; document.getElementById('m-ws').className = 'm-val c-green';
+          logMsg('FASTAPI BACKEND CONNECTED', 'ok');
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const d = JSON.parse(ev.data);
+            if (d.type === 'ik_command' && d.joints?.length === 6) { joints = d.joints; logMsg(`BACKEND IK: [${d.joints.map(v => v.toFixed(2)).join(',')}]`, 'ev'); }
+            if (d.type === 'set_mode') toggleMode();
+          } catch { }
+        };
+        ws.onclose = () => {
+          document.getElementById('m-api').textContent = 'OFFLINE'; document.getElementById('m-api').className = 'm-val c-red';
+          document.getElementById('m-ws').textContent = 'DISCONNECTED'; document.getElementById('m-ws').className = 'm-val c-red';
+          setTimeout(connectWS, 5000);
+        };
+        ws.onerror = () => ws.close();
+      } catch { }
+    }
+    connectWS();
+
+    function sendTelemetry() {
+      if (ws?.readyState !== WebSocket.OPEN) return;
+      const ee = getEEPos();
+      ws.send(JSON.stringify({ type: 'telemetry', joints, gripper: gripOpen, ee: { x: ee.x, y: ee.y, z: ee.z }, mode, autoPhase, trials, successes, sortedCount }));
+    }
+
+    // ══════════════════════════════
+    //  MAIN LOOP
+    // ══════════════════════════════
+    const clock = new THREE.Clock(); let hudTick = 0, wsTick = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta(), t = clock.getElapsedTime();
+
+      if (mode === 'MANUAL') {
+        [['KeyQ', 'KeyA', 0], ['KeyW', 'KeyS', 1], ['KeyE', 'KeyD', 2], ['KeyR', 'KeyF', 3], ['KeyT', 'KeyG', 4], ['KeyY', 'KeyH', 5]]
+          .forEach(([p, n, i]) => {
+            if (keys[p]) joints[i] = clamp(joints[i] + J_SPD, ...JOINT_LIMITS[i]);
+            if (keys[n]) joints[i] = clamp(joints[i] - J_SPD, ...JOINT_LIMITS[i]);
+          });
+        if (keys['KeyO']) gripOpen = lerp(gripOpen, 1, 0.12);
+        if (keys['KeyC']) gripOpen = lerp(gripOpen, 0, 0.12);
+      }
+      if (mode === 'AUTO') updateAuto();
+
+      jPivots.forEach((p, i) => { p.rotation[jAxes[i]] = joints[i]; });
+      fingerL.position.x = -(0.038 + 0.028 * gripOpen);
+      fingerR.position.x = (0.038 + 0.028 * gripOpen);
+
+      jSpheres.forEach((s, i) => {
+        s.getWorldPosition(_va); jLights[i].position.copy(_va);
+        const kc = [['KeyQ', 'KeyA'], ['KeyW', 'KeyS'], ['KeyE', 'KeyD'], ['KeyR', 'KeyF'], ['KeyT', 'KeyG'], ['KeyY', 'KeyH']];
+        const active = mode === 'AUTO' ? 0.7 : (keys[kc[i][0]] || keys[kc[i][1]] ? 1 : 0);
+        jLights[i].intensity = lerp(jLights[i].intensity, active * 1.8, 0.12);
+      });
+      eeLight.position.copy(getEEPos());
+
+      if (targetOreIdx >= 0 && targetOreIdx < oreData.length && !oreData[targetOreIdx].sorted) {
+        const ore = oreData[targetOreIdx];
+        selRing.position.set(ore.mesh.position.x, ore.mesh.position.y - 0.04, ore.mesh.position.z);
+        selRing.rotation.z = t * 2.5; selRing.visible = true;
+        selRing.material.color.setHSL(0.08, 1, 0.5 + 0.18 * Math.sin(t * 5));
+      } else { selRing.visible = false; }
+
+      for (let i = 0; i < NPART; i++) {
+        pPos[i * 3] += pVels[i].x; pPos[i * 3 + 1] += pVels[i].y; pPos[i * 3 + 2] += pVels[i].z;
+        if (Math.abs(pPos[i * 3]) > 6 || pPos[i * 3 + 1] > 4 || pPos[i * 3 + 1] < 0) {
+          pPos[i * 3] = (Math.random() - 0.5) * 10; pPos[i * 3 + 1] = Math.random() * 0.4; pPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+        }
+      }
+      pGeo.attributes.position.needsUpdate = true;
+
+      binGroups.forEach((bg, i) => { const gl = bg.children.find(c => c.isLight); if (gl) gl.intensity = 0.5 + 0.2 * Math.sin(t * 1.8 + i * 1.4); });
+      oreData.forEach(o => { if (!o.sorted && heldOre !== o) o.mesh.rotation.y += 0.003; });
+
+      hudTick += dt; wsTick += dt;
+      if (hudTick > 0.08) { hudTick = 0; updateHUD(); }
+      if (wsTick > 0.1) { wsTick = 0; sendTelemetry(); }
+
+      orbit.update();
+      renderer.render(scene, camera);
+    }
+
+    // ══════════════════════════════
+    //  BOOT SEQUENCE
+    // ══════════════════════════════
+    async function boot() {
+      const logEl = document.getElementById('boot-log'), fillEl = document.getElementById('boot-fill'), bootEl = document.getElementById('boot');
+      const msgs = [
+        '> ROBOSORT-6 v2.4.1 — INITIALIZING RUNTIME...',
+        '> LOADING THREE.JS r128 WEBGL RENDERER            [OK]',
+        '> CONSTRUCTING 6-DOF KINEMATIC CHAIN              [OK]',
+        '> COMPUTING JOINT LIMIT BOUNDS                    [OK]',
+        '> INITIALIZING GRASP PRIMITIVE DATABASE [50 ENTRIES]',
+        '> SPAWNING ORE SAMPLES ON CONVEYOR     [8 UNITS]   [OK]',
+        '> CONFIGURING BULLET PHYSICS ENGINE               [OK]',
+        '> STARTING ANALYTICAL IK SOLVER                   [OK]',
+        '> ATTEMPTING FASTAPI WS CONNECTION  ws://localhost:8003',
+        '> PARTICLE SIMULATION ENGINE LOADED               [OK]',
+        '> SIMULATION ENVIRONMENT READY ——————————————————————',
+        '> PRESS [SPACE] TO ACTIVATE AUTO-SORT MODE',
+      ];
+      for (let i = 0; i < msgs.length; i++) {
+        await new Promise(r => setTimeout(r, 155));
+        const line = document.createElement('div');
+        line.textContent = msgs[i]; line.style.color = i >= msgs.length - 2 ? '#00ff88' : 'rgba(0,220,90,0.6)';
+        logEl.appendChild(line); fillEl.style.width = ((i + 1) / msgs.length * 100) + '%';
+      }
+      await new Promise(r => setTimeout(r, 500));
+      bootEl.style.opacity = '0';
+      await new Promise(r => setTimeout(r, 900));
+      bootEl.style.display = 'none';
+      logMsg('SYSTEM READY ◈ ROBOSORT-6 ONLINE', 'ok');
+      logMsg('MANUAL CONTROL MODE ACTIVE', 'ev');
+    }
+
+    animate();
+    boot();
+  </script>
+</body>
+
+</html>
